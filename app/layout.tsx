@@ -1,39 +1,33 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display, Caveat_Brush, Geist, Instrument_Serif } from "next/font/google";
 import "./globals.css";
-import { cn } from "@/lib/utils";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-display", display: "swap" });
-const caveatBrush = Caveat_Brush({ subsets: ["latin"], weight: "400", variable: "--font-brush", display: "swap" });
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-instrument-serif",
-  display: "swap",
-});
+import { CartProvider } from "@/components/cart-provider";
 
 export const metadata: Metadata = {
-  title: "Accesorios LEJEN",
-  description: "Earcuffs anatómicos a presión sin perforación y collares superpuestos",
+  title: "Accesorios LEJEN · Joyería Waterproof en Acero 316L y Oro 18k | Cali",
+  description:
+    "Earcuffs anatómicos sin perforación, collares para layering y anillos graduables en acero quirúrgico 316L con baño de oro 18k. Taller en El Peñón, Santiago de Cali.",
+  openGraph: {
+    title: "Accesorios LEJEN · Joyería Contemporánea Waterproof en Cali",
+    description:
+      "Piezas en acero inoxidable 316L y baño de oro 18k resistentes al agua. Entregas el mismo día en Santiago de Cali y envíos a toda Colombia.",
+    locale: "es_CO",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="es"
-      className={cn(
-        inter.variable,
-        playfair.variable,
-        caveatBrush.variable,
-        geist.variable,
-        instrumentSerif.variable
-      )}
-    >
+    <html lang="es">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        {children}
+        <CartProvider>{children}</CartProvider>
       </body>
     </html>
   );
