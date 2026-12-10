@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import { ShoppingBag, Menu, X, Instagram, MessageCircle, Mail, MapPin } from "lucide-react";
 import { BRAND_META } from "@/lib/brand-data";
 import { normalizeWhatsAppUrl, cn } from "@/lib/utils";
@@ -35,30 +36,44 @@ export function SiteShell({
     setMobileMenuOpen(false);
   }, [pathname]);
 
+  React.useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [mobileMenuOpen]);
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF9F6] text-[#171614]">
+    <div className="flex min-h-screen flex-col bg-[#F7F6F2] text-[#141311]">
       {/* Strict 3-Zone Top Bar Contract: [Brand Wordmark] — [4 single-line links] — [1 primary Bag CTA] */}
       <header
         className={cn(
-          "sticky top-0 z-40 h-16 border-b backdrop-blur-md transition-colors",
+          "sticky top-0 z-40 h-16 border-b backdrop-blur-md transition-colors duration-300",
           darkHeader
-            ? "border-white/10 bg-[#090807]/90 text-[#F5F1E8]"
-            : "border-[#E6E2D8] bg-[#FAF9F6]/92 text-[#171614]"
+            ? "border-white/10 bg-[#0B0A09]/88 text-[#F5F1E8]"
+            : "border-[#E6E2D8] bg-[#F7F6F2]/88 text-[#141311]"
         )}
       >
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
           {/* Zone 1: Single-line brand wordmark */}
           <Link
             href="/"
-            className="font-display text-2xl font-semibold tracking-[0.14em] whitespace-nowrap shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-[#B08B3E]"
+            className="shrink-0 whitespace-nowrap text-lg font-semibold tracking-[0.26em] outline-none transition-opacity hover:opacity-75 focus-visible:ring-2 focus-visible:ring-[#A88435]"
           >
             LEJEN
           </Link>
 
-          {/* Zone 2: 4 single-line editorial nav links */}
+          {/* Zone 2: 4 single-line editorial nav links with gliding layoutId hairline */}
           <nav
             aria-label="Navegación principal"
-            className="hidden md:flex items-center gap-8 text-sm font-medium"
+            className="hidden items-center gap-8 text-[13px] font-medium md:flex"
           >
             {NAV_LINKS.map((item) => {
               const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -66,94 +81,149 @@ export function SiteShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  data-active={active}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "link-underline py-1 whitespace-nowrap shrink-0 transition-colors",
+                    "relative shrink-0 whitespace-nowrap py-1.5 transition-colors",
                     darkHeader
                       ? active
                         ? "text-[#F5F1E8]"
-                        : "text-[#B5AEA0] hover:text-[#F5F1E8]"
+                        : "text-[#A7A094] hover:text-[#F5F1E8]"
                       : active
-                      ? "text-[#171614]"
-                      : "text-[#5E584F] hover:text-[#171614]"
+                      ? "text-[#141311]"
+                      : "text-[#635E55] hover:text-[#141311]"
                   )}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {active && (
+                    <motion.span
+                      layoutId="lejen-nav-underline"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className={cn(
+                        "absolute inset-x-0 -bottom-0.5 h-[1.5px] rounded-full",
+                        darkHeader ? "bg-[#E2C278]" : "bg-[#141311]"
+                      )}
+                    />
+                  )}
                 </Link>
               );
             })}
           </nav>
 
           {/* Zone 3: 1 primary action (Shopping Bag) + mobile menu toggle */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
+          <div className="flex shrink-0 items-center gap-2">
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.96 }}
               onClick={() => setIsOpen(true)}
               className={cn(
-                "inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B08B3E]",
+                "inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A88435]",
                 darkHeader
-                  ? "bg-[#F5F1E8] text-[#0C0B0A] hover:bg-[#E7DEC9]"
-                  : "bg-[#171614] text-[#FAF9F6] hover:bg-[#2F2C27]"
+                  ? "bg-[#F5F1E8] text-[#0B0A09] hover:bg-[#E7DEC9]"
+                  : "bg-[#141311] text-[#F7F6F2] hover:bg-[#2C2A25]"
               )}
             >
               <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
               <span>Bolsa</span>
-              <span className="font-mono tabular-nums">({itemCount})</span>
-            </button>
+              <motion.span
+                key={itemCount}
+                initial={{ scale: 1.35, opacity: 0.7 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 520, damping: 24 }}
+                className="inline-block font-mono tabular-nums"
+              >
+                ({itemCount})
+              </motion.span>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.92 }}
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
               aria-expanded={mobileMenuOpen}
               className={cn(
-                "inline-flex h-10 w-10 items-center justify-center rounded-full md:hidden transition-colors",
-                darkHeader ? "text-[#F5F1E8] hover:bg-white/10" : "text-[#171614] hover:bg-[#ECE8DF]"
+                "inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors md:hidden",
+                darkHeader
+                  ? "text-[#F5F1E8] hover:bg-white/10"
+                  : "text-[#141311] hover:bg-[#EAE6DC]"
               )}
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
+            </motion.button>
           </div>
         </div>
 
-        {/* Mobile navigation panel */}
-        {mobileMenuOpen && (
-          <nav
-            aria-label="Menú móvil"
-            className={cn(
-              "border-b px-6 py-4 md:hidden",
-              darkHeader
-                ? "border-white/10 bg-[#0D0C0A] text-[#F5F1E8]"
-                : "border-[#E6E2D8] bg-[#FAF9F6] text-[#171614]"
-            )}
-          >
-            <ul className="flex flex-col gap-1">
-              {NAV_LINKS.map((item) => {
-                const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className={cn(
-                        "flex min-h-[44px] items-center text-sm font-medium",
-                        active
-                          ? darkHeader
-                            ? "text-[#E2C278]"
-                            : "text-[#171614] font-semibold"
-                          : darkHeader
-                          ? "text-[#B5AEA0]"
-                          : "text-[#5E584F]"
-                      )}
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        )}
+        {/* Mobile navigation panel with dimmed click-outside backdrop */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <>
+              <motion.div
+                aria-hidden="true"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                onClick={() => setMobileMenuOpen(false)}
+                className="fixed inset-x-0 bottom-0 top-16 z-30 bg-[#141311]/40 backdrop-blur-xs md:hidden"
+              />
+              <motion.nav
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ type: "spring", stiffness: 400, damping: 34 }}
+                aria-label="Menú móvil"
+                className={cn(
+                  "relative z-40 border-b px-6 py-4 shadow-lg md:hidden",
+                  darkHeader
+                    ? "border-white/10 bg-[#0B0A09] text-[#F5F1E8]"
+                    : "border-[#E6E2D8] bg-[#F7F6F2] text-[#141311]"
+                )}
+              >
+                <ul className="flex flex-col gap-1">
+                  {NAV_LINKS.map((item, idx) => {
+                    const active =
+                      item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                    return (
+                      <motion.li
+                        key={item.href}
+                        initial={{ opacity: 0, x: -8 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.16, delay: idx * 0.04 }}
+                      >
+                        <Link
+                          href={item.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className={cn(
+                            "flex min-h-[48px] items-center justify-between border-b text-base font-medium last:border-b-0",
+                            darkHeader ? "border-white/8" : "border-[#EAE6DC]",
+                            active
+                              ? darkHeader
+                                ? "text-[#E2C278]"
+                                : "font-semibold text-[#141311]"
+                              : darkHeader
+                              ? "text-[#A7A094]"
+                              : "text-[#635E55]"
+                          )}
+                        >
+                          <span>{item.label}</span>
+                          {active && (
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "h-1.5 w-1.5 rounded-full",
+                                darkHeader ? "bg-[#E2C278]" : "bg-[#A88435]"
+                              )}
+                            />
+                          )}
+                        </Link>
+                      </motion.li>
+                    );
+                  })}
+                </ul>
+              </motion.nav>
+            </>
+          )}
+        </AnimatePresence>
       </header>
 
       <main id="main" className="flex-1">
@@ -161,15 +231,19 @@ export function SiteShell({
       </main>
 
       {/* Editorial Multi-Column Localized Footer */}
-      <footer className="border-t border-white/10 bg-[#0C0B0A] text-[#C8C0B2]">
+      <footer className="border-t border-[#E4DFD4] bg-[#141311] text-[#C8C0B2]">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="grid gap-10 border-b border-white/10 pb-12 md:grid-cols-12">
             <div className="space-y-4 md:col-span-5">
-              <Link href="/" className="font-display text-2xl font-semibold tracking-[0.14em] text-[#F5F1E8]">
+              <Link
+                href="/"
+                className="text-lg font-semibold tracking-[0.26em] text-[#F5F1E8]"
+              >
                 ACCESORIOS LEJEN
               </Link>
               <p className="max-w-sm text-sm leading-relaxed text-[#A39B8D]">
-                Joyería contemporánea waterproof en acero inoxidable 316L con baño de oro 18k. Diseñada para acompañar el clima cálido y la rutina diaria sin perder su brillo.
+                Joyería contemporánea waterproof en acero inoxidable 316L con baño de oro 18k.
+                Diseñada para acompañar el clima cálido y la rutina diaria sin perder su brillo.
               </p>
               <p className="flex items-center gap-2 text-xs text-[#C9B382]">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
@@ -200,7 +274,9 @@ export function SiteShell({
                 Entregas y Atención Directa
               </h2>
               <p className="text-xs leading-relaxed text-[#A39B8D]">
-                Domicilio el mismo día en Santiago de Cali (cortesía desde $ 90.000 COP) y despachos asegurados a toda Colombia vía Inter Rapidísimo y Servientrega. Pagos con Nequi, Daviplata, Bancolombia o contra entrega en Cali.
+                Domicilio el mismo día en Santiago de Cali (cortesía desde $ 90.000 COP) y
+                despachos asegurados a toda Colombia vía Inter Rapidísimo y Servientrega. Pagos
+                con Nequi, Daviplata, Bancolombia o contra entrega en Cali.
               </p>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs">
                 {waUrl && (

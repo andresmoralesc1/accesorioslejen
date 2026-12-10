@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, ShoppingBag, MessageCircle } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, ShoppingBag, MessageCircle, Sun, Moon, Check, Plus } from "lucide-react";
 import {
   BRAND_META,
   BRAND_PRODUCTS,
@@ -28,45 +29,178 @@ export function AccesoriosLejenBespokeHome({
   meta = BRAND_META,
 }: AccesoriosLejenBespokeHomeProps) {
   const { addItem } = useCart();
+  const [nightGallery, setNightGallery] = React.useState(false);
   const [selectedStep, setSelectedStep] = React.useState(0);
   const [inspectProduct, setInspectProduct] = React.useState<LejenProduct | null>(null);
+  const [heroAddedId, setHeroAddedId] = React.useState<string | null>(null);
+  const [setAdded, setSetAdded] = React.useState(false);
+  const heroAddedTimerRef = React.useRef<number | null>(null);
+  const setAddedTimerRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (heroAddedTimerRef.current) window.clearTimeout(heroAddedTimerRef.current);
+      if (setAddedTimerRef.current) window.clearTimeout(setAddedTimerRef.current);
+    };
+  }, []);
 
   const featuredProducts = BRAND_PRODUCTS;
-  const fullLayeringSet = BRAND_PRODUCTS.find((p) => p.id === "lejen-set-layering-completo") || BRAND_PRODUCTS[0];
+  const fullLayeringSet =
+    BRAND_PRODUCTS.find((p) => p.id === "lejen-set-layering-completo") || BRAND_PRODUCTS[0];
   const currentStep = LAYERING_STEPS[selectedStep] || LAYERING_STEPS[0];
+  const currentStepProduct =
+    BRAND_PRODUCTS.find((p) => p.id === currentStep.recommendedId) || BRAND_PRODUCTS[0];
 
   const advisorWaUrl = normalizeWhatsAppUrl(
     meta.whatsappPhone,
     "¡Hola Accesorios LEJEN! Me gustaría asesoría personalizada para armar mi set de collares y earcuffs en oro 18k."
   );
 
+  const handleHeroQuickAdd = (product: LejenProduct) => {
+    addItem(product, product.options[0] || "Baño de Oro 18k", 1, false);
+    setHeroAddedId(product.id);
+    if (heroAddedTimerRef.current) window.clearTimeout(heroAddedTimerRef.current);
+    heroAddedTimerRef.current = window.setTimeout(() => setHeroAddedId(null), 1300);
+  };
+
+  const handleSetAdd = () => {
+    addItem(fullLayeringSet, fullLayeringSet.options[0], 1, false);
+    setSetAdded(true);
+    if (setAddedTimerRef.current) window.clearTimeout(setAddedTimerRef.current);
+    setAddedTimerRef.current = window.setTimeout(() => setSetAdded(false), 1400);
+  };
+
   return (
-    <SiteShell darkHeader>
-      {/* 1. OBSIDIAN INTERACTIVE HANGING RAIL HERO */}
+    <SiteShell darkHeader={nightGallery}>
+      {/* 1. CONTEMPORARY GALLERY PENDANT RAIL HERO (REAL TRANSPARENT PNG JEWELRY) */}
       <PendantLampRail
         items={HERO_PENDANT_ITEMS}
-        eyebrow="El Peñón, Santiago de Cali · Acero 316L & Baño de Oro 18k"
-        heading="Joyería contemporánea que conserva su luz todos los días."
-        subheading="Desliza el cursor sobre el riel, balancea cada pieza o ábrela para regular su intensidad de luz. Earcuffs sin perforación y collares waterproof diseñados para acompañarte siempre."
-        caption="Pasa sobre el riel para iluminar una pieza, arrástrala o haz clic para inspeccionar su brillo."
+        eyebrow="El Peñón, Cali · Acero 316L & Oro 18k"
+        heading={
+          <>
+            Joyería waterproof que{" "}
+            <span className="font-display italic font-normal">ilumina</span> tu rutina.
+          </>
+        }
+        subheading="Desliza sobre el riel o toca una pieza para probar su brillo. Earcuffs sin perforación y collares resistentes al agua."
+        caption="Desliza sobre el riel o toca una pieza para inspeccionar su luz."
         autoplay
-        interval={3200}
-        presentation="gallery"
-        darkSurface
+        interval={3400}
+        darkSurface={nightGallery}
         labels={{
           close: "Cerrar",
           dimmer: "Intensidad de luz",
-          open: "Inspeccionar brillo",
+          open: "Inspeccionar luz",
         }}
+        headerControl={
+          <div
+            role="group"
+            aria-label="Iluminación de galería"
+            className={`inline-flex items-center rounded-full border p-1 text-xs font-medium transition-colors ${
+              nightGallery
+                ? "border-white/15 bg-white/6 text-[#B7B0A4]"
+                : "border-[#E1DCD1] bg-[#EFECE4] text-[#666057]"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setNightGallery(false)}
+              aria-pressed={!nightGallery}
+              className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 py-1 transition-colors ${
+                !nightGallery ? "text-[#141311]" : "hover:text-white"
+              }`}
+            >
+              {!nightGallery && (
+                <motion.span
+                  layoutId="gallery-light-pill"
+                  transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                  className="absolute inset-0 rounded-full bg-white shadow-xs"
+                />
+              )}
+              <Sun className="relative z-10 h-3.5 w-3.5" />
+              <span className="relative z-10">Luz Día</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setNightGallery(true)}
+              aria-pressed={nightGallery}
+              className={`relative inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 py-1 transition-colors ${
+                nightGallery ? "text-[#0B0A09]" : "hover:text-[#141311]"
+              }`}
+            >
+              {nightGallery && (
+                <motion.span
+                  layoutId="gallery-light-pill"
+                  transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                  className="absolute inset-0 rounded-full bg-[#F5F1E8] shadow-xs"
+                />
+              )}
+              <Moon className="relative z-10 h-3.5 w-3.5" />
+              <span className="relative z-10">Luz Noche</span>
+            </button>
+          </div>
+        }
         action={
           <Link
             href="/catalogo"
-            className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full bg-[#F5F1E8] px-6 py-2.5 text-xs font-semibold text-[#0C0B0A] shadow-sm transition-colors hover:bg-[#E7DEC9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF5A]"
+            className={`link-underline inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-2 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A88435] ${
+              nightGallery
+                ? "text-[#D9CEB8] hover:text-white"
+                : "text-[#4D4840] hover:text-[#141311]"
+            }`}
           >
-            <span>Explorar colección</span>
+            <span>Ver catálogo</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         }
+        renderQuickAction={(pendant) => {
+          const matchedProduct =
+            BRAND_PRODUCTS.find((p) => p.id === pendant.id) || BRAND_PRODUCTS[0];
+          const isAdded = heroAddedId === matchedProduct.id;
+          return (
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              onClick={() => handleHeroQuickAdd(matchedProduct)}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-5 py-2.5 text-xs font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A88435] ${
+                isAdded
+                  ? "bg-[#2E6F4E] text-[#F7F6F2]"
+                  : nightGallery
+                  ? "bg-[#F5F1E8] text-[#0B0A09] hover:bg-[#E7DEC9]"
+                  : "bg-[#141311] text-[#F7F6F2] hover:bg-[#2C2A25]"
+              }`}
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                {isAdded ? (
+                  <motion.span
+                    key="hero-added"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.14 }}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                    <span>Agregado</span>
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="hero-add"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.14 }}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Agregar · {formatCOP(matchedProduct.priceCents)}</span>
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.button>
+          );
+        }}
         renderDetailAction={(pendant, close) => {
           const matchedProduct =
             BRAND_PRODUCTS.find((p) => p.id === pendant.id) || BRAND_PRODUCTS[0];
@@ -76,25 +210,38 @@ export function AccesoriosLejenBespokeHome({
           );
           return (
             <div className="flex flex-col gap-2.5 sm:flex-row">
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.97 }}
                 onClick={() => {
-                  addItem(matchedProduct, matchedProduct.options[0] || "Baño de Oro 18k", 1);
+                  addItem(matchedProduct, matchedProduct.options[0] || "Baño de Oro 18k", 1, true);
                   close();
                 }}
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#E2C278] px-5 py-2.5 text-xs font-semibold text-[#0C0B0A] transition-colors hover:bg-[#EDD292]"
+                className={`inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-xs font-semibold transition-colors ${
+                  nightGallery
+                    ? "bg-[#E2C278] text-[#0B0A09] hover:bg-[#EDD292]"
+                    : "bg-[#141311] text-[#F7F6F2] hover:bg-[#2C2A25]"
+                }`}
               >
                 <ShoppingBag className="h-3.5 w-3.5" />
                 <span>Agregar · {formatCOP(matchedProduct.priceCents)}</span>
-              </button>
+              </motion.button>
               {pieceWa && (
                 <a
                   href={pieceWa}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/20 px-4 py-2.5 text-xs font-medium text-[#F5F1E8] transition-colors hover:bg-white/10"
+                  className={`inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 py-2.5 text-xs font-medium transition-colors ${
+                    nightGallery
+                      ? "border-white/20 bg-white/5 text-[#F5F1E8] hover:bg-white/12"
+                      : "border-[#D6CFC0] bg-white text-[#141311] hover:border-[#141311] hover:bg-[#F3EFE7]"
+                  }`}
                 >
-                  <MessageCircle className="h-3.5 w-3.5 text-[#E2C278]" />
+                  <MessageCircle
+                    className={`h-3.5 w-3.5 ${
+                      nightGallery ? "text-[#E2C278]" : "text-[#2E6F4E]"
+                    }`}
+                  />
                   <span>WhatsApp</span>
                 </a>
               )}
@@ -103,22 +250,23 @@ export function AccesoriosLejenBespokeHome({
         }}
       />
 
-      {/* 2. FEATURED COLLECTION GRID */}
-      <section id="coleccion" className="border-b border-[#E6E2D8] bg-[#FAF9F6] py-20 sm:py-24">
+      {/* 2. FEATURED COLLECTION GRID (TRANSPARENT FLOATING PNG CUTOUTS) */}
+      <section id="coleccion" className="border-b border-[#E6E2D8] bg-[#F7F6F2] py-16 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="mb-10 flex flex-col justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end">
             <div className="max-w-2xl">
               <p className="text-xs font-medium tracking-[0.14em] text-[#8E6D2B]">
                 Colección Vigente · 2026
               </p>
-              <h2 className="mt-2 text-balance font-display text-3xl font-medium tracking-tight text-[#171614] sm:text-4xl">
-                Earcuffs, collares y anillos hechos para el agua y el movimiento.
+              <h2 className="mt-2 text-balance text-3xl font-semibold tracking-tight text-[#141311] sm:text-4xl">
+                Earcuffs, collares y anillos hechos para el{" "}
+                <span className="font-display italic font-normal">agua</span> y el movimiento.
               </h2>
             </div>
 
             <Link
               href="/catalogo"
-              className="link-underline inline-flex items-center gap-1.5 self-start whitespace-nowrap py-1 text-sm font-medium text-[#171614] sm:self-end"
+              className="link-underline inline-flex items-center gap-1.5 self-start whitespace-nowrap py-1 text-sm font-medium text-[#141311] sm:self-end"
             >
               <span>Ver catálogo completo</span>
               <ArrowRight className="h-4 w-4" />
@@ -126,56 +274,105 @@ export function AccesoriosLejenBespokeHome({
           </div>
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-            {featuredProducts.map((product) => (
-              <ProductCard
+            {featuredProducts.map((product, index) => (
+              <motion.div
                 key={product.id}
-                product={product}
-                onInspect={(p) => setInspectProduct(p)}
-              />
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.12 }}
+                transition={{ duration: 0.38, delay: Math.min(index * 0.05, 0.25) }}
+              >
+                <ProductCard product={product} onInspect={(p) => setInspectProduct(p)} />
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 3. EDITORIAL LAYERING STUDIO & CRAFTSMANSHIP */}
-      <section id="layering" className="bg-[#F3F0E9] py-20 sm:py-24">
+      {/* 3. INTERACTIVE LAYERING STUDIO WITH FLOATING PNG CUTOUT PREVIEW */}
+      <section id="layering" className="bg-[#EFECE4] py-16 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-stretch lg:gap-12">
-            {/* Editorial Atelier Photography */}
-            <div className="relative min-h-[340px] overflow-hidden rounded-2xl bg-[#171614] lg:col-span-6">
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-10">
+            {/* Interactive Studio Specimen Card */}
+            <div className="relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-2xl border border-[#E1DCD1] bg-[#E8E3D8] sm:min-h-[420px] lg:col-span-5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/media/lejen/atelier-editorial.jpg"
-                alt="Mesa de taller de Accesorios LEJEN con collares en capas, earcuffs y anillos en oro 18k sobre travertino y lino natural"
+                alt="Mesa de taller de Accesorios LEJEN en El Peñón"
                 referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-18 mix-blend-multiply"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 text-[#F5F1E8]">
-                <p className="text-xs tracking-[0.14em] text-[#E2C278]">
-                  Taller El Peñón · Santiago de Cali
-                </p>
-                <p className="mt-1.5 max-w-md font-display text-2xl font-medium leading-snug">
-                  Cada capa está calculada al milímetro para caer limpia y sin enredarse.
-                </p>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#F4F1EA]/90 via-[#EFECE4]/65 to-[#E4DEC9]/90"
+              />
+
+              {/* Hanging specimen rail bar */}
+              <div
+                aria-hidden="true"
+                className="relative z-10 h-1.5 w-full bg-gradient-to-b from-[#D7D2C8] via-[#B4AEA2] to-[#7D776C]"
+              />
+
+              {/* Animated Transparent PNG Jewelry Preview */}
+              <div className="relative z-10 flex flex-1 items-start justify-center px-6">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentStep.number}
+                    initial={{ opacity: 0, y: -14, rotate: -4 }}
+                    animate={{ opacity: 1, y: 0, rotate: 0 }}
+                    exit={{ opacity: 0, y: 12, rotate: 3 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                    className="h-[260px] w-full max-w-[260px] origin-top sm:h-[310px] sm:max-w-[290px]"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={currentStep.cutoutImage}
+                      alt={currentStep.title}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-contain object-top drop-shadow-[0_24px_26px_rgba(20,19,17,0.2)]"
+                    />
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* Studio Specimen Caption Strip */}
+              <div className="relative z-10 flex items-center justify-between gap-4 border-t border-[#D9D3C6] bg-[#F7F6F2]/90 px-5 py-4 backdrop-blur-sm sm:px-6">
+                <div className="min-w-0">
+                  <p className="font-mono text-[11px] text-[#8E6D2B]">
+                    Paso {currentStep.number} · {currentStep.length}
+                  </p>
+                  <p className="truncate text-sm font-semibold text-[#141311]">
+                    {currentStepProduct.title}
+                  </p>
+                </div>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setInspectProduct(currentStepProduct)}
+                  className="min-h-[38px] shrink-0 rounded-full border border-[#D4CEC0] bg-white px-4 py-1.5 text-xs font-medium text-[#141311] transition-colors hover:border-[#141311]"
+                >
+                  Ver pieza
+                </motion.button>
               </div>
             </div>
 
-            {/* Interactive 3-Step Layering Guide */}
-            <div className="flex flex-col justify-between rounded-2xl border border-[#E6E2D8] bg-[#FAF9F6] p-6 sm:p-10 lg:col-span-6">
+            {/* Interactive 3-Step Layering Guide Controls */}
+            <div className="flex flex-col justify-between rounded-2xl border border-[#E4DFD4] bg-[#F7F6F2] p-6 sm:p-10 lg:col-span-7">
               <div>
                 <p className="text-xs font-medium tracking-[0.14em] text-[#8E6D2B]">
                   Guía de Estilo LEJEN
                 </p>
-                <h2 className="mt-2 text-balance font-display text-3xl font-medium tracking-tight text-[#171614] sm:text-4xl">
-                  El arte del layering en tres alturas.
+                <h2 className="mt-2 text-balance text-3xl font-semibold tracking-tight text-[#141311] sm:text-4xl">
+                  El arte del <span className="font-display italic font-normal">layering</span> en
+                  tres alturas.
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-[#5E584F]">
-                  Combinar cadenas de distintos grosores con earcuffs a presión estiliza el escote y mantiene un brillo uniforme durante todo el día.
+                  Combinar cadenas de distintos grosores con earcuffs a presión estiliza el escote
+                  y mantiene un brillo uniforme durante todo el día.
                 </p>
 
-                {/* Step selector tabs */}
-                <div className="mt-7 flex flex-wrap gap-2 border-b border-[#E6E2D8] pb-5">
+                {/* Step selector tabs with gliding layoutId highlight */}
+                <div className="no-scrollbar mt-6 flex gap-2 overflow-x-auto border-b border-[#E4DFD4] pb-5 sm:mt-7 sm:flex-wrap sm:overflow-visible">
                   {LAYERING_STEPS.map((step, index) => {
                     const active = selectedStep === index;
                     return (
@@ -183,47 +380,95 @@ export function AccesoriosLejenBespokeHome({
                         key={step.number}
                         type="button"
                         onClick={() => setSelectedStep(index)}
-                        className={`min-h-[40px] rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
+                        className={`relative min-h-[42px] shrink-0 rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
                           active
-                            ? "bg-[#171614] text-[#FAF9F6]"
-                            : "bg-[#EFECE4] text-[#4F4A42] hover:bg-[#E5E0D5] hover:text-[#171614]"
+                            ? "text-[#F7F6F2]"
+                            : "bg-[#EAE6DC] text-[#4F4A42] hover:bg-[#E1DCD1] hover:text-[#141311]"
                         }`}
                       >
-                        {step.number}. {step.label}
+                        {active && (
+                          <motion.span
+                            layoutId="layering-step-pill"
+                            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-full bg-[#141311]"
+                          />
+                        )}
+                        <span className="relative z-10">
+                          {step.number}. {step.label}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
 
-                {/* Active step content */}
-                <div className="mt-6 space-y-2.5">
-                  <p className="font-mono text-xs text-[#8E6D2B]">
-                    Paso {currentStep.number} · {currentStep.length}
-                  </p>
-                  <h3 className="font-display text-2xl font-medium text-[#171614]">
-                    {currentStep.title}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-[#57524A]">
-                    {currentStep.description}
-                  </p>
-                </div>
+                {/* Active step editorial copy */}
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentStep.number}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2 }}
+                    className="mt-6 space-y-2.5"
+                  >
+                    <p className="font-mono text-xs text-[#8E6D2B]">
+                      Paso {currentStep.number} · {currentStep.length}
+                    </p>
+                    <h3 className="text-2xl font-semibold tracking-tight text-[#141311]">
+                      {currentStep.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-[#57524A]">
+                      {currentStep.description}
+                    </p>
+                  </motion.div>
+                </AnimatePresence>
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-[#E6E2D8] pt-6">
-                <button
+              <div className="mt-8 flex flex-col gap-2.5 border-t border-[#E4DFD4] pt-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                <motion.button
                   type="button"
-                  onClick={() => addItem(fullLayeringSet, fullLayeringSet.options[0], 1)}
-                  className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full bg-[#171614] px-5 py-2.5 text-xs font-semibold text-[#FAF9F6] transition-colors hover:bg-[#2F2C27]"
+                  whileTap={{ scale: 0.97 }}
+                  onClick={handleSetAdd}
+                  className={`inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-xs font-semibold transition-colors ${
+                    setAdded
+                      ? "bg-[#2E6F4E] text-[#F7F6F2]"
+                      : "bg-[#141311] text-[#F7F6F2] hover:bg-[#2C2A25]"
+                  }`}
                 >
-                  <ShoppingBag className="h-3.5 w-3.5" />
-                  <span>Agregar set 3 piezas · {formatCOP(fullLayeringSet.priceCents)}</span>
-                </button>
+                  <AnimatePresence mode="wait" initial={false}>
+                    {setAdded ? (
+                      <motion.span
+                        key="set-added"
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.14 }}
+                        className="inline-flex items-center gap-2"
+                      >
+                        <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                        <span>Set agregado a tu bolsa</span>
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="set-add"
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.14 }}
+                        className="inline-flex items-center gap-2"
+                      >
+                        <ShoppingBag className="h-3.5 w-3.5" />
+                        <span>Agregar set 3 piezas · {formatCOP(fullLayeringSet.priceCents)}</span>
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </motion.button>
                 {advisorWaUrl && (
                   <a
                     href={advisorWaUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border border-[#D8D2C5] px-5 py-2.5 text-xs font-medium text-[#171614] transition-colors hover:bg-[#EFECE4]"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#D8D2C5] px-5 py-2.5 text-xs font-medium text-[#141311] transition-colors hover:bg-[#EAE6DC]"
                   >
                     <MessageCircle className="h-3.5 w-3.5 text-[#2E6F4E]" />
                     <span>Asesoría de medidas</span>
@@ -234,21 +479,30 @@ export function AccesoriosLejenBespokeHome({
           </div>
 
           {/* 4-Column Full-Width Craftsmanship Proof Strip */}
-          <div className="mt-12 grid gap-6 border-t border-[#DFD9CC] pt-10 sm:grid-cols-2 lg:grid-cols-4">
-            {CRAFTSMANSHIP_SPECS.map((spec) => (
-              <div key={spec.label} className="space-y-1.5">
-                <p className="text-xs text-[#736C62]">{spec.label}</p>
-                <p className="font-display text-2xl font-medium text-[#171614]">{spec.value}</p>
+          <div className="mt-12 grid gap-6 border-t border-[#DDD7C9] pt-10 sm:grid-cols-2 lg:grid-cols-4">
+            {CRAFTSMANSHIP_SPECS.map((spec, idx) => (
+              <motion.div
+                key={spec.label}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.32, delay: idx * 0.05 }}
+                className="space-y-1.5"
+              >
+                <p className="text-xs text-[#736D63]">{spec.label}</p>
+                <p className="text-2xl font-semibold tracking-tight text-[#141311]">{spec.value}</p>
                 <p className="text-xs leading-relaxed text-[#5E584F]">{spec.detail}</p>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {inspectProduct && (
-        <ProductQuickView product={inspectProduct} onClose={() => setInspectProduct(null)} />
-      )}
+      <AnimatePresence>
+        {inspectProduct && (
+          <ProductQuickView product={inspectProduct} onClose={() => setInspectProduct(null)} />
+        )}
+      </AnimatePresence>
     </SiteShell>
   );
 }

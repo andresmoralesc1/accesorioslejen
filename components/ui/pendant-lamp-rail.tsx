@@ -8,7 +8,7 @@ export interface PendantLamp {
   /** Accessible name, caption and detail title. */
   name: string;
   description?: string;
-  /** Switched-off photo: a transparent cut-out on a 2:3 portrait canvas whose cord starts at the top edge, or a dark-studio macro photo when presentation="gallery". */
+  /** Switched-off photo: a transparent cut-out on a 2:3 portrait canvas whose cord starts at the top edge. Every lamp in a set should share the same canvas and scale. */
   image: string;
   /** Switched-on photo with the same framing, cross-faded in as the lamp lights. */
   imageOn?: string;
@@ -31,13 +31,16 @@ export interface PendantLampRailLabels {
 export interface PendantLampRailProps extends React.ComponentProps<"section"> {
   items: PendantLamp[];
   eyebrow?: string;
-  heading?: string;
-  /** Optional subtitle below the main heading. */
+  heading?: React.ReactNode;
   subheading?: string;
+  /** Optional top-right or inline control inside the hero header (e.g. gallery lighting switch). */
+  headerControl?: React.ReactNode;
   /** Shown under the track while no lamp is lit. */
   caption?: string;
   /** Call to action rendered under the caption. */
   action?: React.ReactNode;
+  /** Secondary quick action tied to the currently lit pendant (e.g. quick Add to Bag). */
+  renderQuickAction?: (item: PendantLamp) => React.ReactNode;
   /** Lights the pendants one by one until the visitor interacts. */
   autoplay?: boolean;
   /** Milliseconds each pendant stays lit during autoplay. */
@@ -47,64 +50,63 @@ export interface PendantLampRailProps extends React.ComponentProps<"section"> {
   onActiveChange?: (index: number | null) => void;
   onOpenChange?: (index: number | null) => void;
   labels?: PendantLampRailLabels;
-  /** "cutout" preserves the original transparent-cutout lamp rendering; "gallery" seamlessly suspends dark-studio jewelry photography on a golden chain cord. */
-  presentation?: "cutout" | "gallery";
-  /** Renders the stage on a deep obsidian surface with screen-blended volumetric light beams regardless of page theme. */
+  /** Renders the stage on a deep obsidian surface vs bright architectural chalk surface. */
   darkSurface?: boolean;
-  /** Optional custom action rendered inside the lifted detail dialog (e.g. Add to Bag / WhatsApp). */
+  /** Optional custom action rendered inside the lifted detail dialog. */
   renderDetailAction?: (item: PendantLamp, close: () => void) => React.ReactNode;
 }
 
 const ASPECT = 2 / 3;
-const MAX_H = 220;
-const MIN_WIDE_H = 112;
-const CAROUSEL_H = 236;
-const FIT = 1.1;
+const MAX_H = 232;
+const MIN_WIDE_H = 118;
+const CAROUSEL_H = 248;
+const FIT = 1.08;
 const SPREAD = 1.48;
 const SHADE = 0.88;
-const CORD = 0.68;
-/* Fallback cord thickness (fraction of the 2:3 frame width) when no photo is available. */
+const CORD = 0.62;
 const CORD_W = 0.02;
 const BAND_H = 0.0055;
-const SHADE_TOP = 0.28;
-const MOUTH = 0.76;
-const REACH = 0.55;
-const METRES = 0.5;
+const SHADE_TOP = 0.34;
+const MOUTH = 0.78;
+const REACH = 0.56;
+const METRES = 0.52;
 const GRAVITY = 9.8;
-const DAMPING = 2;
-const COUPLING = 0.15;
-const MAX_SWING = 14;
-const AMBIENT = 0.18;
-const FADE = 0.1;
-const SWAY = 24;
-const NUDGE = 14;
+const DAMPING = 1.85;
+const COUPLING = 0.16;
+const MAX_SWING = 15;
+const AMBIENT = 0.16;
+const FADE = 0.09;
+const SWAY = 26;
+const NUDGE = 15;
 const RAD = Math.PI / 180;
 const DEG = 180 / Math.PI;
 const DEFAULT_LABELS: PendantLampRailLabels = {
   close: "Cerrar",
   dimmer: "Intensidad de luz",
-  open: "Inspeccionar brillo",
+  open: "Inspeccionar luz",
 };
 
-const THEME_LIGHT =
-  "[--lamp-glow:color-mix(in_oklab,var(--color-chart-4)_68%,white)] [--lamp-accent:var(--color-chart-1)] [--pool-k:0.85] [--beam-k:0.42] [--bloom-k:0.22] [--shadow-k:0.13] [--blend:normal] dark:[--lamp-glow:color-mix(in_oklab,var(--color-chart-3)_58%,white)] dark:[--lamp-accent:var(--color-chart-3)] dark:[--pool-k:1] dark:[--beam-k:0.46] dark:[--bloom-k:0.8] dark:[--shadow-k:0.5] dark:[--blend:screen]";
+const THEME_DAY =
+  "[--lamp-glow:#EBC974] [--lamp-accent:#A88435] [--beam-k:0.46] [--bloom-k:0.24] [--shadow-k:0.15] [--blend:multiply]";
 
-const THEME_OBSIDIAN =
-  "[--lamp-glow:#E8C97B] [--lamp-accent:#D4AF5A] [--pool-k:0.78] [--beam-k:0.44] [--bloom-k:0.65] [--shadow-k:0.4] [--blend:screen]";
+const THEME_NIGHT =
+  "[--lamp-glow:#F2D27D] [--lamp-accent:#DFBC66] [--beam-k:0.62] [--bloom-k:0.65] [--shadow-k:0.45] [--blend:screen]";
 
-const METAL_X =
-  "linear-gradient(to right, color-mix(in oklab, #9A8B70 55%, white), #8D7A56 55%, color-mix(in oklab, #5C4E34 65%, black))";
-const TRACK_BG =
-  "linear-gradient(to bottom, #C8B48B 0%, #EFE2C6 18%, #9D8659 42%, #6E5D3E 72%, #3D3321 100%)";
+const METAL_DAY_X =
+  "linear-gradient(to right, #D8D4CB, #A7A196 55%, #757067)";
+const TRACK_DAY_BG =
+  "linear-gradient(to bottom, #DFDCD4 0%, #FFFFFF 18%, #C9C4BA 42%, #9A948A 74%, #6D685F 100%)";
+
+const METAL_NIGHT_X =
+  "linear-gradient(to right, #9A8B70, #6B5D44 55%, #3C3425)";
+const TRACK_NIGHT_BG =
+  "linear-gradient(to bottom, #9F8B66 0%, #D9C49B 18%, #776545 45%, #4A3E2A 76%, #241E14 100%)";
+
 const BRUSHED =
-  "repeating-linear-gradient(90deg, transparent 0 2px, color-mix(in oklab, white 35%, transparent) 2px 3px, transparent 3px 7px)";
+  "repeating-linear-gradient(90deg, transparent 0 2px, color-mix(in oklab, white 38%, transparent) 2px 3px, transparent 3px 7px)";
 const CORD_BG =
-  "linear-gradient(to right, color-mix(in oklab, black 73%, white), color-mix(in oklab, black 69%, white) 10%, color-mix(in oklab, black 69%, white) 20%, color-mix(in oklab, black 72.5%, white) 30%, color-mix(in oklab, black 80%, white) 40%, color-mix(in oklab, black 85.5%, white) 50%, color-mix(in oklab, black 85%, white) 60%, color-mix(in oklab, black 81%, white) 70%, color-mix(in oklab, black 77%, white) 80%, color-mix(in oklab, black 76%, white) 90%, color-mix(in oklab, black 77%, white))";
-const GOLD_CHAIN_BG =
-  "linear-gradient(to right, rgba(168,136,74,0.45), rgba(240,213,146,0.95) 50%, rgba(132,102,48,0.45))";
-const POOL_BG =
-  "radial-gradient(closest-side, color-mix(in oklab, var(--lamp-glow) 68%, transparent), color-mix(in oklab, var(--lamp-glow) 22%, transparent) 52%, transparent)";
-const BEAM_GLOW = "color-mix(in oklab, var(--lamp-glow) 64%, transparent)";
+  "linear-gradient(to right, rgba(168,136,74,0.45), rgba(235,204,126,0.92) 50%, rgba(132,102,48,0.45))";
+const BEAM_GLOW = "color-mix(in oklab, var(--lamp-glow) 68%, transparent)";
 
 type LampShape = "dome" | "globe" | "cone" | "drum";
 
@@ -170,9 +172,9 @@ type Geometry = {
 
 function geometry(h: number, width: number, carousel: boolean, drops: number[]): Geometry {
   const w = h * ASPECT;
-  const track = Math.round(clamp(h * 0.042, 6, 10));
+  const track = Math.round(clamp(h * 0.04, 6, 10));
   const trackTop = 8;
-  const adapter = Math.round(clamp(h * 0.068, 8, 15));
+  const adapter = Math.round(clamp(h * 0.065, 8, 14));
   const pivot = trackTop + Math.round(track * 0.6) + adapter;
   const cords = drops.map((drop) => Math.round(h * CORD * drop));
   const reach = cords.map((cord) => cord + h * REACH);
@@ -197,25 +199,25 @@ function geometry(h: number, width: number, carousel: boolean, drops: number[]):
     metres,
     overlap,
     foot,
-    height: Math.round(pivot + lowest + h * 0.1),
+    height: Math.round(pivot + lowest + h * 0.08),
     inset,
     min: inset + foot / 2,
     max: width - inset - foot / 2,
-    poolW: w * 2.35,
-    poolH: h * 0.9,
-    beamW: w * 2.9,
+    poolW: w * 2.1,
+    poolH: h * 0.85,
+    beamW: w * 2.6,
     cordW: Math.max(1.2, w * CORD_W),
   };
 }
 
 function restTargets(g: Geometry, count: number, front: number | null, swipe: number) {
   if (g.carousel) {
-    const gap = g.w * 1.12;
+    const gap = g.w * 1.1;
     const centre = front ?? 0;
     return Array.from({ length: count }, (_, i) => g.width / 2 + (i - centre) * gap + swipe);
   }
-  const edge = Math.max(20, g.w * 0.35);
-  const spacing = clamp((g.width - edge * 2) / Math.max(1, count), g.foot * 1.08, g.w * SPREAD);
+  const edge = Math.max(20, g.w * 0.32);
+  const spacing = clamp((g.width - edge * 2) / Math.max(1, count), g.foot * 1.06, g.w * SPREAD);
   const start = (g.width - spacing * count) / 2 + spacing / 2;
   return Array.from({ length: count }, (_, i) => start + i * spacing);
 }
@@ -331,15 +333,16 @@ export function PendantLampRail({
   eyebrow,
   heading,
   subheading,
+  headerControl,
   caption,
   action,
+  renderQuickAction,
   autoplay = false,
   interval = 2800,
   active: activeProp,
   onActiveChange,
   onOpenChange,
   labels = DEFAULT_LABELS,
-  presentation = "cutout",
   darkSurface = false,
   renderDetailAction,
   className,
@@ -353,10 +356,9 @@ export function PendantLampRail({
   const slots = React.useRef<(HTMLButtonElement | null)[]>([]);
   const pendulums = React.useRef<(HTMLSpanElement | null)[]>([]);
   const photos = React.useRef<(HTMLSpanElement | null)[]>([]);
-  const pools = React.useRef<(HTMLSpanElement | null)[]>([]);
   const beams = React.useRef<(HTMLSpanElement | null)[]>([]);
   const sim = React.useRef(emptySim());
-  const [size, setSize] = React.useState({ width: 0, h: 170, carousel: false });
+  const [size, setSize] = React.useState({ width: 0, h: 190, carousel: false });
   const [innerActive, setInnerActive] = React.useState<number | null>(null);
   const [focusIndex, setFocusIndex] = React.useState(0);
   const [openIndex, setOpenIndex] = React.useState<number | null>(null);
@@ -413,7 +415,9 @@ export function PendantLampRail({
   const front = size.carousel ? (active ?? live.current.carouselIndex) : null;
   const litIndex = active ?? front;
   const current = litIndex === null ? null : (items[litIndex] ?? null);
-  const themeVars = darkSurface ? THEME_OBSIDIAN : THEME_LIGHT;
+  const themeVars = darkSurface ? THEME_NIGHT : THEME_DAY;
+  const trackBg = darkSurface ? TRACK_NIGHT_BG : TRACK_DAY_BG;
+  const metalX = darkSurface ? METAL_NIGHT_X : METAL_DAY_X;
 
   React.useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -435,7 +439,7 @@ export function PendantLampRail({
       const carousel = count > 1 && fit < MIN_WIDE_H;
       const h =
         Math.round(
-          (carousel ? Math.min(CAROUSEL_H, Math.max(175, width * 0.56)) : Math.min(MAX_H, Math.max(84, fit))) * 10
+          (carousel ? Math.min(CAROUSEL_H, Math.max(185, width * 0.56)) : Math.min(MAX_H, Math.max(96, fit))) * 10
         ) / 10;
       setSize((old) =>
         Math.abs(old.width - width) < 0.5 && old.carousel === carousel && Math.abs(old.h - h) < 0.5
@@ -465,9 +469,6 @@ export function PendantLampRail({
     const x = s.x[i] ?? 0;
     const swing = s.swing[i] ?? 0;
     const lit = (s.lit[i] ?? AMBIENT).toFixed(3);
-    const a = swing * RAD;
-    const reach = (g.cords[i] ?? 0) + g.h * (MOUTH + 0.04);
-    const spill = 0.1 * Math.max(s.lit[i - 1] ?? 0, s.lit[i + 1] ?? 0);
     const memo = painted.current[i] ?? (painted.current[i] = []);
     const put = (k: number, el: HTMLElement | null | undefined, prop: string, value: string) => {
       if (!el || memo[k] === value) return;
@@ -475,24 +476,11 @@ export function PendantLampRail({
       el.style.setProperty(prop, value);
     };
     const beam = beams.current[i];
-    const pool = pools.current[i];
     put(0, slot, "transform", `translate3d(${(x - g.w / 2).toFixed(2)}px,0,0)`);
     put(1, slot, "--lit", lit);
     put(2, pendulums.current[i], "transform", `rotate(${swing.toFixed(3)}deg)`);
     put(3, beam, "transform", `translate3d(${(x - g.beamW / 2).toFixed(2)}px,0,0) rotate(${swing.toFixed(3)}deg)`);
     put(4, beam, "--lit", lit);
-    put(
-      5,
-      pool,
-      "transform",
-      `translate3d(${(x - Math.sin(a) * reach - g.poolW / 2).toFixed(1)}px,${(
-        g.pivot +
-        Math.cos(a) * reach -
-        g.poolH / 2
-      ).toFixed(1)}px,0) rotate(${(swing * 0.5).toFixed(2)}deg)`
-    );
-    put(6, pool, "--lit", lit);
-    put(7, pool, "--pool", Math.min(1, (s.lit[i] ?? 0) + spill).toFixed(3));
   }, []);
 
   const step = React.useCallback(
@@ -679,7 +667,7 @@ export function PendantLampRail({
         choose(now === null ? first : (now + 1) % live.current.count);
         timer = window.setTimeout(advance, interval);
       },
-      active === null ? 1000 : interval
+      active === null ? 950 : interval
     );
     return () => window.clearTimeout(timer);
   }, [playing, reduced, openIndex, count, interval, size.width, choose, active]);
@@ -797,7 +785,7 @@ export function PendantLampRail({
     const hit = nearest(event.clientX, event.clientY);
     if (hit !== null && hit !== live.current.active) {
       stop();
-      choose(hit, clamp(-hover.current.v * 16, -22, 22));
+      choose(hit, clamp(-hover.current.v * 18, -24, 24));
     }
   };
 
@@ -873,7 +861,7 @@ export function PendantLampRail({
 
   const trackLeft = geo.carousel ? -4 : geo.inset;
   const carouselIndex = size.carousel ? front : null;
-  const adapterW = Math.round(clamp(geo.w * 0.18, 12, 24));
+  const adapterW = Math.round(clamp(geo.w * 0.16, 12, 22));
 
   return (
     <section
@@ -882,8 +870,8 @@ export function PendantLampRail({
       data-mode={size.carousel ? "carousel" : "rail"}
       data-active={active ?? ""}
       aria-roledescription="riel iluminado interactivo"
-      className={`relative isolate w-full overflow-hidden ${
-        darkSurface ? "bg-[#090807] text-[#F5F1E8]" : "bg-background text-foreground"
+      className={`relative isolate w-full overflow-hidden transition-colors duration-500 ${
+        darkSurface ? "bg-[#0B0A09] text-[#F5F2EB]" : "bg-[#F7F6F2] text-[#141311]"
       } ${themeVars} ${className ?? ""}`}
       onPointerLeave={(event) => {
         onPointerLeave?.(event);
@@ -897,52 +885,61 @@ export function PendantLampRail({
           choose(null);
       }}
     >
+      {/* Subtle architectural gallery ambient wash */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
+        className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-500"
         style={{
           background: darkSurface
-            ? "radial-gradient(65% 55% at 50% 42%, rgba(212, 175, 90, 0.08), transparent 72%)"
-            : "radial-gradient(62% 48% at 50% 46%, color-mix(in oklab, var(--color-foreground) 4%, transparent), transparent)",
+            ? "radial-gradient(64% 52% at 50% 42%, rgba(232, 200, 118, 0.09), transparent 72%)"
+            : "radial-gradient(70% 56% at 50% 34%, rgba(255, 255, 255, 0.9), rgba(242, 238, 229, 0.35) 68%, transparent)",
         }}
       />
 
-      {(eyebrow || heading || subheading) && (
-        <header className="relative z-10 mx-auto flex max-w-4xl flex-col items-center gap-3 px-6 pt-10 text-center sm:pt-14">
-          {eyebrow && (
-            <p
-              className={`text-xs font-medium tracking-[0.14em] ${
-                darkSurface ? "text-[#C9B382]" : "text-muted-foreground"
-              }`}
-            >
-              {eyebrow}
-            </p>
-          )}
-          {heading && (
-            <h1
-              className="text-balance font-display text-4xl font-medium tracking-tight sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]"
-            >
-              {heading}
-            </h1>
-          )}
-          {subheading && (
-            <p
-              className={`max-w-[54ch] text-balance text-sm leading-relaxed sm:text-base ${
-                darkSurface ? "text-[#BEB6A7]" : "text-muted-foreground"
-              }`}
-            >
-              {subheading}
-            </p>
-          )}
+      {/* Editorial Header Row */}
+      {(eyebrow || heading || subheading || headerControl) && (
+        <header className="relative z-10 mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-12 lg:px-8">
+          <div className="flex flex-col items-center gap-2.5 text-center sm:gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {eyebrow && (
+                <p
+                  className={`text-[11px] font-medium tracking-[0.08em] sm:text-xs ${
+                    darkSurface ? "text-[#CBB788]" : "text-[#6E685E]"
+                  }`}
+                >
+                  {eyebrow}
+                </p>
+              )}
+            </div>
+
+            {heading && (
+              <h1 className="max-w-3xl text-balance font-sans text-[1.95rem] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-5xl lg:text-[3.5rem] lg:leading-[1.06]">
+                {heading}
+              </h1>
+            )}
+
+            {subheading && (
+              <p
+                className={`max-w-[46ch] text-balance text-xs leading-relaxed sm:max-w-[54ch] sm:text-[15px] ${
+                  darkSurface ? "text-[#B5AEA0]" : "text-[#5C574E]"
+                }`}
+              >
+                {subheading}
+              </p>
+            )}
+
+            {headerControl && <div className="pt-0.5 sm:pt-1">{headerControl}</div>}
+          </div>
         </header>
       )}
 
+      {/* Physics-driven hanging PNG stage */}
       <div
         ref={stageRef}
         data-stage
         role="group"
-        aria-label={heading ?? "Galería suspendida de joyería"}
-        className="relative mx-auto mt-6 w-full max-w-6xl touch-pan-y select-none"
+        aria-label="Galería interactiva de joyería suspendida"
+        className="relative mx-auto mt-3 w-full max-w-6xl touch-pan-y select-none sm:mt-6"
         style={{ height: geo.height, overflowX: "clip" }}
         onPointerMove={onPointerMove}
         onPointerDown={onPointerDown}
@@ -950,7 +947,7 @@ export function PendantLampRail({
         onPointerCancel={(event) => finishPointer(event, true)}
         onKeyDown={onKeyDown}
       >
-        {/* Volumetric light beams and floor pools */}
+        {/* Single volumetric triangular light beam per piece */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0"
@@ -958,58 +955,44 @@ export function PendantLampRail({
         >
           {items.map((item, i) => {
             const cord = geo.cords[i] ?? 0;
-            const apex = cord + geo.h * 0.12;
+            const apex = cord + geo.h * 0.16;
             const hidden = lifted === i ? "hidden" : undefined;
             return (
-              <React.Fragment key={item.id}>
-                <span
-                  ref={(node) => {
-                    beams.current[i] = node;
-                  }}
-                  data-beam={i}
-                  className="absolute left-0 will-change-transform [mix-blend-mode:var(--blend)]"
-                  style={{
-                    top: geo.pivot,
-                    width: geo.beamW,
-                    height: cord + geo.h * 1.45,
-                    transformOrigin: "50% 0",
-                    visibility: hidden,
-                    opacity: "calc(var(--lit, 0) * var(--beam-k))",
-                    background: `conic-gradient(from 144deg at 50% ${apex.toFixed(
-                      1
-                    )}px, transparent 0deg, ${BEAM_GLOW} 22deg, ${BEAM_GLOW} 50deg, transparent 72deg)`,
-                    WebkitMaskImage: `linear-gradient(to bottom, transparent ${(cord * 0.5).toFixed(1)}px, black ${(
-                      cord +
-                      geo.h * 0.25
-                    ).toFixed(1)}px, black ${(cord + geo.h * 0.96).toFixed(1)}px, transparent)`,
-                    maskImage: `linear-gradient(to bottom, transparent ${(cord * 0.5).toFixed(1)}px, black ${(
-                      cord +
-                      geo.h * 0.25
-                    ).toFixed(1)}px, black ${(cord + geo.h * 0.96).toFixed(1)}px, transparent)`,
-                    ["--lamp-glow" as string]: item.glow,
-                  }}
-                />
-                <span
-                  ref={(node) => {
-                    pools.current[i] = node;
-                  }}
-                  data-pool={i}
-                  className="absolute left-0 top-0 rounded-full will-change-transform [mix-blend-mode:var(--blend)]"
-                  style={{
-                    width: geo.poolW,
-                    height: geo.poolH,
-                    visibility: hidden,
-                    opacity: "calc(var(--pool, 0) * var(--pool-k))",
-                    background: POOL_BG,
-                    ["--lamp-glow" as string]: item.glow,
-                  }}
-                />
-              </React.Fragment>
+              <span
+                key={item.id}
+                ref={(node) => {
+                  beams.current[i] = node;
+                }}
+                data-beam={i}
+                className="absolute left-0 will-change-transform [mix-blend-mode:var(--blend)]"
+                style={{
+                  top: geo.pivot,
+                  width: geo.beamW,
+                  height: cord + geo.h * 1.45,
+                  transformOrigin: "50% 0",
+                  visibility: hidden,
+                  opacity: "calc(var(--lit, 0) * var(--beam-k))",
+                  background: `conic-gradient(from 144deg at 50% ${apex.toFixed(
+                    1
+                  )}px, transparent 0deg, ${BEAM_GLOW} 22deg, ${BEAM_GLOW} 50deg, transparent 72deg)`,
+                  WebkitMaskImage: `linear-gradient(to bottom, transparent ${(cord + geo.h * 0.24).toFixed(
+                    1
+                  )}px, black ${(cord + geo.h * 0.5).toFixed(1)}px, black ${(cord + geo.h * 0.96).toFixed(
+                    1
+                  )}px, transparent)`,
+                  maskImage: `linear-gradient(to bottom, transparent ${(cord + geo.h * 0.24).toFixed(
+                    1
+                  )}px, black ${(cord + geo.h * 0.5).toFixed(1)}px, black ${(cord + geo.h * 0.96).toFixed(
+                    1
+                  )}px, transparent)`,
+                  ["--lamp-glow" as string]: item.glow,
+                }}
+              />
             );
           })}
         </div>
 
-        {/* Architectural brushed brass track */}
+        {/* Sleek brushed metallic architectural track */}
         <div
           aria-hidden="true"
           data-track
@@ -1023,21 +1006,25 @@ export function PendantLampRail({
           }}
         >
           <div
-            className="absolute inset-x-0 h-3 rounded-full bg-black/50 blur-[6px]"
+            className={`absolute inset-x-0 h-3 rounded-full blur-[5px] ${
+              darkSurface ? "bg-black/60" : "bg-[#171614]/12"
+            }`}
             style={{ top: geo.track + 1 }}
           />
           <div
             className="absolute inset-0 rounded-[3px]"
             style={{
-              background: TRACK_BG,
-              boxShadow: "0 1px 0 rgba(255, 244, 214, 0.22)",
+              background: trackBg,
+              boxShadow: darkSurface
+                ? "0 1px 0 rgba(255,244,214,0.18)"
+                : "0 1px 0 rgba(20,19,17,0.12)",
             }}
           />
           <div
             className="absolute inset-0 rounded-[3px] opacity-40 mix-blend-overlay"
             style={{ background: BRUSHED }}
           />
-          <div className="absolute inset-x-1 bottom-[18%] h-px bg-black/45" />
+          <div className="absolute inset-x-1 bottom-[18%] h-px bg-black/30" />
           {!geo.carousel &&
             [0, 1].map((side) => (
               <div
@@ -1047,16 +1034,16 @@ export function PendantLampRail({
                   [side ? "right" : "left"]: -2,
                   width: Math.max(10, geo.track * 1.3),
                   height: geo.track * 1.9,
-                  background: METAL_X,
-                  boxShadow: "0 3px 8px rgba(0,0,0,0.45)",
+                  background: metalX,
+                  boxShadow: "0 3px 6px rgba(0,0,0,0.18)",
                 }}
               >
-                <span className="absolute left-1/2 top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/40" />
+                <span className="absolute left-1/2 top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/30" />
               </div>
             ))}
         </div>
 
-        {/* Hanging pieces */}
+        {/* Hanging transparent PNG jewelry pieces */}
         {items.map((item, i) => {
           const lit = litIndex === i;
           const cord = geo.cords[i] ?? 0;
@@ -1073,7 +1060,7 @@ export function PendantLampRail({
               aria-label={item.name}
               aria-describedby={`${uid}-caption`}
               aria-pressed={lit}
-              className="group absolute left-0 cursor-pointer outline-none"
+              className="group absolute left-0 cursor-grab active:cursor-grabbing outline-none"
               style={{
                 top: geo.pivot - geo.adapter,
                 width: geo.w,
@@ -1103,11 +1090,11 @@ export function PendantLampRail({
                 style={{
                   width: adapterW,
                   height: geo.adapter,
-                  background: METAL_X,
-                  boxShadow: "0 2px 5px rgba(0,0,0,0.45)",
+                  background: metalX,
+                  boxShadow: "0 2px 4px rgba(0,0,0,0.18)",
                 }}
               >
-                <span className="absolute inset-x-[18%] top-[30%] h-px bg-white/45" />
+                <span className="absolute inset-x-[18%] top-[30%] h-px bg-white/50" />
               </span>
               <span
                 ref={(node) => {
@@ -1125,26 +1112,18 @@ export function PendantLampRail({
                   aria-hidden="true"
                   className="absolute left-1/2 top-0 -translate-x-1/2 rounded-b-[1px]"
                   style={{
-                    width: Math.max(3, geo.cordW * 2.2),
-                    height: Math.max(3, geo.adapter * 0.45),
-                    background: METAL_X,
+                    width: Math.max(3, geo.cordW * 2.1),
+                    height: Math.max(3, geo.adapter * 0.42),
+                    background: metalX,
                   }}
                 />
                 <span
                   aria-hidden="true"
                   data-cord
                   className="absolute inset-x-0 top-0 overflow-hidden"
-                  style={{ height: cord + (presentation === "gallery" ? 18 : 0) }}
+                  style={{ height: cord }}
                 >
-                  {presentation === "gallery" ? (
-                    <span
-                      className="absolute left-1/2 top-0 h-full w-[1.5px] -translate-x-1/2"
-                      style={{
-                        background: GOLD_CHAIN_BG,
-                        opacity: "calc(0.5 + var(--lit, 0) * 0.5)",
-                      }}
-                    />
-                  ) : failed[i] ? (
+                  {failed[i] ? (
                     <span
                       className="absolute inset-0 origin-top"
                       style={{ background: CORD_BG, transform: `scaleX(${CORD_W})` }}
@@ -1165,22 +1144,16 @@ export function PendantLampRail({
                     ["--bloom-r" as string]: `${(geo.w * 0.08).toFixed(1)}px`,
                   }}
                 >
-                  <LampPhoto
-                    item={item}
-                    failed={!!failed[i]}
-                    onFail={() => markFailed(i)}
-                    shadow={presentation !== "gallery"}
-                    presentation={presentation}
-                  />
+                  <LampPhoto item={item} failed={!!failed[i]} onFail={() => markFailed(i)} shadow />
                   <span
                     aria-hidden="true"
                     data-focus-ring
-                    className="absolute rounded-2xl opacity-0 ring-2 ring-[#D4AF5A] ring-offset-2 ring-offset-[#090807] transition-opacity group-focus-visible:opacity-100 motion-reduce:transition-none"
+                    className="absolute rounded-3xl opacity-0 ring-2 ring-[#B08B3E] ring-offset-2 ring-offset-transparent transition-opacity group-focus-visible:opacity-100 motion-reduce:transition-none"
                     style={{
-                      left: "4%",
-                      right: "4%",
-                      top: "8%",
-                      bottom: "8%",
+                      left: "12%",
+                      right: "12%",
+                      top: "36%",
+                      bottom: "6%",
                     }}
                   />
                 </span>
@@ -1190,44 +1163,117 @@ export function PendantLampRail({
         })}
       </div>
 
+      {/* Mobile carousel controls: 44px touch targets + Prev/Next navigation */}
       {size.carousel && count > 1 && (
-        <div aria-hidden="true" className="relative z-10 mt-2 flex justify-center gap-2">
-          {items.map((item, i) => (
-            <button
-              key={item.id}
-              type="button"
-              tabIndex={-1}
-              data-dot={i}
-              aria-current={carouselIndex === i}
-              onClick={() => {
-                stop();
-                choose(i);
-              }}
-              className={`h-1.5 rounded-full outline-none transition-[width,background-color] duration-300 focus-visible:ring-2 focus-visible:ring-[#D4AF5A] motion-reduce:transition-none ${
-                carouselIndex === i
-                  ? "w-7 bg-[var(--lamp-accent)]"
-                  : darkSurface
-                  ? "w-1.5 bg-white/25 hover:bg-white/45"
-                  : "w-1.5 bg-foreground/25 hover:bg-foreground/45"
-              }`}
-            />
-          ))}
+        <div className="relative z-10 mt-1 flex items-center justify-center gap-2 px-4">
+          <button
+            type="button"
+            aria-label="Pieza anterior"
+            onClick={() => {
+              stop();
+              choose(((carouselIndex ?? 0) - 1 + count) % count);
+            }}
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-[transform,background-color,border-color] duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B08B3E] ${
+              darkSurface
+                ? "border-white/15 bg-white/5 text-[#EFE9DC] hover:bg-white/10"
+                : "border-[#DDD7CA] bg-white/80 text-[#141311] hover:bg-white"
+            }`}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              className="size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M10 3.5L5.5 8L10 12.5" />
+            </svg>
+          </button>
+
+          <div role="tablist" aria-label="Seleccionar pieza del riel" className="flex items-center">
+            {items.map((item, i) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                data-dot={i}
+                aria-label={item.name}
+                aria-selected={carouselIndex === i}
+                onClick={() => {
+                  stop();
+                  choose(i);
+                }}
+                className="group flex h-11 items-center justify-center px-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[#B08B3E]"
+              >
+                <span
+                  className={`block h-1.5 rounded-full transition-[width,background-color] duration-300 motion-reduce:transition-none ${
+                    carouselIndex === i
+                      ? "w-6 bg-[var(--lamp-accent)]"
+                      : darkSurface
+                      ? "w-1.5 bg-white/30 group-hover:bg-white/55"
+                      : "w-1.5 bg-[#141311]/22 group-hover:bg-[#141311]/45"
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            aria-label="Siguiente pieza"
+            onClick={() => {
+              stop();
+              choose(((carouselIndex ?? 0) + 1) % count);
+            }}
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-[transform,background-color,border-color] duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B08B3E] ${
+              darkSurface
+                ? "border-white/15 bg-white/5 text-[#EFE9DC] hover:bg-white/10"
+                : "border-[#DDD7CA] bg-white/80 text-[#141311] hover:bg-white"
+            }`}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              className="size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M6 3.5L10.5 8L6 12.5" />
+            </svg>
+          </button>
         </div>
       )}
 
-      {/* Active piece caption + CTA bar */}
-      <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center gap-5 px-6 pb-12 pt-4 text-center sm:pb-16">
+      {/* Interactive Caption & Tactile Control Dock */}
+      <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center gap-4 px-4 pb-12 pt-3 text-center sm:px-6 sm:pb-16">
         <div id={`${uid}-caption`} aria-live="polite" className="min-h-[4.25rem]">
-          <p className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-base font-medium tracking-tight sm:text-lg">
-            <span className="font-display text-xl sm:text-2xl">{current ? current.name : caption}</span>
+          <p className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
+            {litIndex !== null && (
+              <span
+                className={`font-mono text-xs tabular-nums ${
+                  darkSurface ? "text-[#9A9283]" : "text-[#8A8377]"
+                }`}
+              >
+                {String(litIndex + 1).padStart(2, "0")}/{String(count).padStart(2, "0")}
+              </span>
+            )}
+            <span className="font-sans text-base font-semibold tracking-tight sm:text-lg">
+              {current ? current.name : caption}
+            </span>
             {current?.tag && (
               <>
-                <span aria-hidden="true" className={darkSurface ? "text-[#7A7162]" : "text-muted-foreground"}>
+                <span aria-hidden="true" className={darkSurface ? "text-[#6D6659]" : "text-[#B5AEA0]"}>
                   ·
                 </span>
                 <span
-                  className={`font-mono text-sm tabular-nums ${
-                    darkSurface ? "text-[#E2C278]" : "text-muted-foreground"
+                  className={`font-mono text-sm font-medium tabular-nums ${
+                    darkSurface ? "text-[#E6C574]" : "text-[#8A6722]"
                   }`}
                 >
                   {current.tag}
@@ -1237,38 +1283,39 @@ export function PendantLampRail({
           </p>
           {current?.description ? (
             <p
-              className={`mx-auto mt-1.5 max-w-[52ch] text-balance text-sm leading-relaxed ${
-                darkSurface ? "text-[#ADA494]" : "text-muted-foreground"
+              className={`mx-auto mt-1.5 max-w-[50ch] text-balance text-xs leading-relaxed sm:text-sm ${
+                darkSurface ? "text-[#ADA596]" : "text-[#615B52]"
               }`}
             >
               {current.description}
             </p>
           ) : (
             !current && (
-              <p className={`mx-auto mt-1 text-xs ${darkSurface ? "text-[#8A8275]" : "text-muted-foreground"}`}>
-                Desliza el cursor sobre el riel o toca cualquier pieza para iluminar su acabado en oro 18k.
+              <p className={`mx-auto mt-1 text-xs ${darkSurface ? "text-[#8A8275]" : "text-[#7A7469]"}`}>
+                Desliza el cursor, arrastra una cadena para balancearla o haz clic para inspeccionar su brillo.
               </p>
             )
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {action}
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          {current && renderQuickAction ? renderQuickAction(current) : action}
           {current && litIndex !== null && (
             <button
               type="button"
               data-open
               onClick={() => open(litIndex)}
               aria-label={`${labels.open}: ${current.name}`}
-              className={`inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border px-5 py-2.5 text-xs font-medium tracking-wide outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#D4AF5A] motion-reduce:transition-none ${
+              className={`inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-medium outline-none transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[#B08B3E] motion-reduce:transition-none ${
                 darkSurface
-                  ? "border-[#D4AF5A]/40 bg-[#151310] text-[#EFE5D1] hover:border-[#D4AF5A] hover:bg-[#1E1A14]"
-                  : "border-border text-muted-foreground hover:text-foreground"
+                  ? "border-white/15 bg-white/5 text-[#EFE9DC] hover:border-[#DFBC66]/60 hover:bg-white/10"
+                  : "border-[#D8D3C8] bg-white text-[#171614] hover:border-[#171614] hover:bg-[#FAF9F6]"
               }`}
             >
               <span>{labels.open}</span>
             </button>
           )}
+          {current && renderQuickAction && action}
         </div>
       </div>
 
@@ -1282,7 +1329,6 @@ export function PendantLampRail({
           reduced={reduced}
           dim={dims[openIndex] ?? 1}
           failed={!!failed[openIndex]}
-          presentation={presentation}
           darkSurface={darkSurface}
           renderDetailAction={renderDetailAction}
           onFail={() => markFailed(openIndex)}
@@ -1310,7 +1356,8 @@ function CordPhoto({
   const hide = (event: { currentTarget: HTMLImageElement }) => {
     event.currentTarget.style.display = "none";
   };
-  const className = "pointer-events-none absolute inset-x-0 top-0 w-full max-w-none select-none object-contain object-top";
+  const className =
+    "pointer-events-none absolute inset-x-0 top-0 w-full max-w-none select-none object-contain object-top";
   const style = {
     height,
     transformOrigin: "50% 0",
@@ -1318,7 +1365,15 @@ function CordPhoto({
   };
   return (
     <>
-      <img src={item.image} alt="" draggable={false} referrerPolicy="no-referrer" className={className} style={style} onError={hide} />
+      <img
+        src={item.image}
+        alt=""
+        draggable={false}
+        referrerPolicy="no-referrer"
+        className={className}
+        style={style}
+        onError={hide}
+      />
       {item.imageOn && (
         <img
           src={item.imageOn}
@@ -1339,63 +1394,16 @@ function LampPhoto({
   failed,
   onFail,
   shadow,
-  presentation,
 }: {
   item: PendantLamp;
   failed: boolean;
   onFail: () => void;
   shadow: boolean;
-  presentation: "cutout" | "gallery";
 }) {
   if (failed) return <LampArt shape={shapeOf(item)} />;
   const hide = (event: { currentTarget: HTMLImageElement }) => {
     event.currentTarget.style.display = "none";
   };
-
-  if (presentation === "gallery") {
-    const galleryMask =
-      "radial-gradient(ellipse 68% 72% at 50% 48%, black 52%, rgba(0,0,0,0.85) 70%, transparent 96%)";
-    return (
-      <span
-        className="pointer-events-none absolute inset-0 block overflow-hidden"
-        style={{
-          WebkitMaskImage: galleryMask,
-          maskImage: galleryMask,
-        }}
-      >
-        {/* Specular warm halo bloom behind gold metal */}
-        <img
-          data-bloom
-          src={item.imageOn || item.image}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 size-full select-none object-contain object-center mix-blend-screen"
-          style={{
-            opacity: "calc(var(--lit, 0) * var(--bloom-k))",
-            filter: "blur(var(--bloom-r, 12px)) saturate(1.4) brightness(1.15)",
-          }}
-          onError={hide}
-        />
-        {/* Primary dark-studio macro photo blended seamlessly into the obsidian stage */}
-        <img
-          data-off
-          src={item.image}
-          alt=""
-          draggable={false}
-          referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 size-full select-none object-contain object-center mix-blend-screen transition-[filter] duration-150"
-          style={{
-            filter:
-              "brightness(calc(0.58 + var(--lit, 0) * 0.62)) contrast(calc(1.04 + var(--lit, 0) * 0.08)) saturate(calc(0.88 + var(--lit, 0) * 0.28))",
-          }}
-          onError={onFail}
-        />
-      </span>
-    );
-  }
-
   const photo = "pointer-events-none absolute inset-0 size-full select-none object-contain object-top";
   const mask = `url("${item.image}") top center / contain no-repeat`;
   return (
@@ -1404,11 +1412,11 @@ function LampPhoto({
         <span
           aria-hidden="true"
           data-shadow
-          className="pointer-events-none absolute inset-0 bg-black blur-[3px]"
+          className="pointer-events-none absolute inset-0 bg-[#1B1814] blur-[4px]"
           style={{
             opacity: "var(--shadow-k)",
-            transform: "translate(5%, 2.5%)",
-            clipPath: "inset(30% 0 0 0)",
+            transform: "translate(5%, 3%)",
+            clipPath: "inset(34% 0 0 0)",
             WebkitMask: mask,
             mask,
           }}
@@ -1425,7 +1433,7 @@ function LampPhoto({
           className={photo}
           style={{
             opacity: "calc(var(--lit, 0) * var(--bloom-k))",
-            filter: "blur(var(--bloom-r, 10px)) saturate(1.35) brightness(1.1)",
+            filter: "blur(var(--bloom-r, 10px)) saturate(1.35) brightness(1.12)",
           }}
           onError={hide}
         />
@@ -1480,7 +1488,7 @@ function LampArt({ shape }: { shape: LampShape }) {
         y="0"
         width={200 * CORD_W}
         height="90"
-        style={{ fill: "color-mix(in oklab, black 80%, white)" }}
+        style={{ fill: "#B59348" }}
       />
       <path d={art.cap} style={{ fill: "#8D7A56" }} />
       <path d={art.shade} style={{ fill: "#C5A153" }} />
@@ -1505,7 +1513,6 @@ type DetailProps = {
   reduced: boolean;
   dim: number;
   failed: boolean;
-  presentation: "cutout" | "gallery";
   darkSurface: boolean;
   renderDetailAction?: (item: PendantLamp, close: () => void) => React.ReactNode;
   onFail: () => void;
@@ -1524,7 +1531,6 @@ function Detail({
   reduced,
   dim,
   failed,
-  presentation,
   darkSurface,
   renderDetailAction,
   onFail,
@@ -1542,7 +1548,7 @@ function Detail({
   const titleId = `${uid}-detail-title`;
   const rangeId = `${uid}-dimmer`;
   const percent = Math.round(dim * 100);
-  const themeVars = darkSurface ? THEME_OBSIDIAN : THEME_LIGHT;
+  const themeVars = darkSurface ? THEME_NIGHT : THEME_DAY;
 
   React.useLayoutEffect(() => {
     const figure = figureRef.current;
@@ -1667,23 +1673,25 @@ function Detail({
       aria-modal="true"
       aria-labelledby={titleId}
       data-slot="pendant-lamp-detail"
-      className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overflow-x-hidden p-6 ${
-        darkSurface ? "text-[#F5F1E8]" : "text-foreground"
+      className={`fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overflow-x-hidden px-4 pb-10 pt-16 sm:items-center sm:p-6 ${
+        darkSurface ? "text-[#F5F2EB]" : "text-[#141311]"
       } ${themeVars}`}
       onKeyDown={onKeyDown}
     >
       <div
         aria-hidden="true"
-        className={`absolute inset-0 backdrop-blur-xl transition-opacity duration-300 motion-reduce:transition-none ${
-          darkSurface ? "bg-[#090807]/94" : "bg-background/90"
+        className={`fixed inset-0 backdrop-blur-xl transition-opacity duration-300 motion-reduce:transition-none ${
+          darkSurface ? "bg-[#0B0A09]/92" : "bg-[#F7F6F2]/94"
         } ${shown ? "opacity-100" : "opacity-0"}`}
         onClick={dismiss}
       />
       <button
         type="button"
         onClick={dismiss}
-        className={`absolute right-5 top-5 z-10 inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-medium tracking-wide outline-none transition-[opacity,color] duration-300 focus-visible:ring-2 focus-visible:ring-[#D4AF5A] motion-reduce:transition-none ${
-          darkSurface ? "text-[#BFB6A5] hover:text-white" : "text-muted-foreground hover:text-foreground"
+        className={`fixed right-4 top-4 z-20 inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium tracking-wide outline-none backdrop-blur-md transition-[opacity,color,background-color] duration-300 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#B08B3E] motion-reduce:transition-none sm:right-5 sm:top-5 ${
+          darkSurface
+            ? "border-white/15 bg-[#141210]/85 text-[#F5F1E8] hover:bg-[#1F1C18]"
+            : "border-[#DDD7CA] bg-white/90 text-[#141311] hover:bg-white"
         } ${shown ? "opacity-100" : "opacity-0"}`}
       >
         {labels.close}
@@ -1700,7 +1708,7 @@ function Detail({
         </svg>
       </button>
 
-      <div className="relative grid w-full max-w-4xl items-center gap-8 pt-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] sm:gap-12">
+      <div className="relative z-10 my-auto grid w-full max-w-4xl items-center gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] sm:gap-12">
         <div
           data-dimmer-scene
           className="relative flex justify-center"
@@ -1713,16 +1721,9 @@ function Detail({
           <div
             ref={figureRef}
             data-figure
-            className="relative aspect-[2/3] h-[min(42vh,320px)] origin-top sm:h-[min(62vh,460px)]"
+            className="relative aspect-[2/3] h-[min(36vh,280px)] origin-top sm:h-[min(64vh,470px)]"
           >
-            {presentation === "gallery" ? (
-              <span
-                aria-hidden="true"
-                data-cord
-                className="pointer-events-none absolute left-1/2 w-[1.5px] -translate-x-1/2"
-                style={{ top: "-60vh", height: "calc(60vh + 28px)", background: GOLD_CHAIN_BG }}
-              />
-            ) : failed ? (
+            {failed ? (
               <span
                 aria-hidden="true"
                 data-cord
@@ -1749,34 +1750,21 @@ function Detail({
 
             <span
               aria-hidden="true"
-              data-detail-pool
-              className="pointer-events-none absolute rounded-full [mix-blend-mode:var(--blend)]"
-              style={{
-                left: "-48%",
-                width: "196%",
-                top: "32%",
-                height: "96%",
-                background: POOL_BG,
-                opacity: "calc(var(--dim) * var(--pool-k))",
-              }}
-            />
-            <span
-              aria-hidden="true"
               data-detail-beam
               className="pointer-events-none absolute [mix-blend-mode:var(--blend)]"
               style={{
                 left: "-100%",
                 width: "300%",
-                top: "12%",
+                top: "24%",
                 height: "150%",
                 opacity: "calc(var(--dim) * var(--beam-k))",
                 background: `conic-gradient(from 144deg at 50% 0%, transparent 0deg, ${BEAM_GLOW} 22deg, ${BEAM_GLOW} 50deg, transparent 72deg)`,
-                WebkitMaskImage: "linear-gradient(to bottom, transparent 12%, black 34%, black 66%, transparent)",
-                maskImage: "linear-gradient(to bottom, transparent 12%, black 34%, black 66%, transparent)",
+                WebkitMaskImage: "linear-gradient(to bottom, transparent 20%, black 42%, black 66%, transparent)",
+                maskImage: "linear-gradient(to bottom, transparent 20%, black 42%, black 66%, transparent)",
               }}
             />
-            <div ref={swayRef} className="absolute inset-0 origin-top" style={{ ["--bloom-r" as string]: "18px" }}>
-              <LampPhoto item={item} failed={failed} onFail={onFail} shadow={false} presentation={presentation} />
+            <div ref={swayRef} className="absolute inset-0 origin-top" style={{ ["--bloom-r" as string]: "16px" }}>
+              <LampPhoto item={item} failed={failed} onFail={onFail} shadow={!darkSurface} />
             </div>
           </div>
         </div>
@@ -1786,31 +1774,27 @@ function Detail({
             shown ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
           }`}
         >
-          <p className={`font-mono text-xs tracking-[0.2em] ${darkSurface ? "text-[#A79E8D]" : "text-muted-foreground"}`}>
+          <p className={`font-mono text-xs tracking-[0.2em] ${darkSurface ? "text-[#9A9283]" : "text-[#7A7469]"}`}>
             {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
           </p>
           <div className="flex flex-col gap-2">
-            <h3 id={titleId} className="font-display text-3xl font-medium tracking-tight sm:text-4xl">
+            <h3 id={titleId} className="font-sans text-2xl font-semibold tracking-tight sm:text-3xl">
               {item.name}
             </h3>
             {item.tag && (
-              <p className="font-mono text-base font-medium tabular-nums text-[#E2C278]">
-                {item.tag}
+              <p className={`font-mono text-base font-medium tabular-nums ${darkSurface ? "text-[#E6C574]" : "text-[#8A6722]"}`}>
+                {item.tag} COP
               </p>
             )}
             {item.description && (
-              <p className={`text-sm leading-relaxed ${darkSurface ? "text-[#BEB6A7]" : "text-muted-foreground"}`}>
+              <p className={`text-sm leading-relaxed ${darkSurface ? "text-[#B5AEA0]" : "text-[#5C574E]"}`}>
                 {item.description}
               </p>
             )}
           </div>
 
           {item.details && item.details.length > 0 && (
-            <p
-              className={`text-xs leading-relaxed ${
-                darkSurface ? "text-[#9F9788]" : "text-muted-foreground"
-              }`}
-            >
+            <p className={`text-xs leading-relaxed ${darkSurface ? "text-[#9A9283]" : "text-[#736C62]"}`}>
               {item.details.join(" · ")}
             </p>
           )}
@@ -1819,13 +1803,13 @@ function Detail({
             className={`flex flex-col gap-2.5 rounded-xl border p-4 text-left ${
               darkSurface
                 ? "border-white/10 bg-[#141210]"
-                : "border-border bg-card/60"
+                : "border-[#E3DFD5] bg-white"
             }`}
           >
             <div className="flex items-center justify-between text-xs">
               <label
                 htmlFor={rangeId}
-                className={darkSurface ? "font-medium text-[#C9B382]" : "font-medium text-muted-foreground"}
+                className={darkSurface ? "font-medium text-[#D6C296]" : "font-medium text-[#5C574E]"}
               >
                 {labels.dimmer}
               </label>
@@ -1844,7 +1828,7 @@ function Detail({
               aria-label={labels.dimmer}
               aria-valuetext={`${percent}%`}
               onChange={(event) => onDim(Number(event.currentTarget.value) / 100)}
-              className="h-5 w-full cursor-pointer rounded-full outline-none [accent-color:var(--lamp-accent)] focus-visible:ring-2 focus-visible:ring-[#D4AF5A]"
+              className="h-5 w-full cursor-pointer rounded-full outline-none [accent-color:var(--lamp-accent)] focus-visible:ring-2 focus-visible:ring-[#B08B3E]"
             />
           </div>
 
