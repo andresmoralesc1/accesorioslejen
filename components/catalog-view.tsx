@@ -18,15 +18,22 @@ const CATEGORIES = [
 
 type SortMode = "featured" | "price-asc" | "price-desc";
 
-export function CatalogView() {
+export function CatalogView({ products = BRAND_PRODUCTS }: { products?: LejenProduct[] }) {
   const [selectedCategory, setSelectedCategory] = React.useState<string>("Todas");
   const [query, setQuery] = React.useState("");
   const [sortBy, setSortBy] = React.useState<SortMode>("featured");
   const [inspectProduct, setInspectProduct] = React.useState<LejenProduct | null>(null);
 
+  const availableCategories = React.useMemo(() => {
+    const dyn = Array.from(
+      new Set(products.map((p) => p.category).filter((c): c is string => Boolean(c))),
+    );
+    return Array.from(new Set(["Todas", ...dyn, ...CATEGORIES]));
+  }, [products]);
+
   const filteredProducts = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = BRAND_PRODUCTS.filter((p) => {
+    const list = products.filter((p) => {
       const catMatch = selectedCategory === "Todas" || p.category === selectedCategory;
       const textMatch =
         !q ||
@@ -43,7 +50,7 @@ export function CatalogView() {
       return [...list].sort((a, b) => b.priceCents - a.priceCents);
     }
     return list;
-  }, [selectedCategory, query, sortBy]);
+  }, [products, selectedCategory, query, sortBy]);
 
   return (
     <SiteShell>
@@ -72,7 +79,7 @@ export function CatalogView() {
               aria-label="Filtrar por categoría"
               className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1"
             >
-              {CATEGORIES.map((category) => {
+              {availableCategories.map((category) => {
                 const active = selectedCategory === category;
                 return (
                   <button

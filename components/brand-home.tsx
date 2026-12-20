@@ -27,6 +27,7 @@ interface AccesoriosLejenBespokeHomeProps {
 
 export function AccesoriosLejenBespokeHome({
   meta = BRAND_META,
+  products,
 }: AccesoriosLejenBespokeHomeProps) {
   const { addItem } = useCart();
   const [nightGallery, setNightGallery] = React.useState(false);
@@ -44,12 +45,13 @@ export function AccesoriosLejenBespokeHome({
     };
   }, []);
 
-  const featuredProducts = BRAND_PRODUCTS;
+  const featuredProducts: LejenProduct[] =
+    products && products.length > 0 ? (products as LejenProduct[]) : BRAND_PRODUCTS;
   const fullLayeringSet =
-    BRAND_PRODUCTS.find((p) => p.id === "lejen-set-layering-completo") || BRAND_PRODUCTS[0];
+    featuredProducts.find((p) => p.id === "lejen-set-layering-completo") || featuredProducts[0];
   const currentStep = LAYERING_STEPS[selectedStep] || LAYERING_STEPS[0];
   const currentStepProduct =
-    BRAND_PRODUCTS.find((p) => p.id === currentStep.recommendedId) || BRAND_PRODUCTS[0];
+    featuredProducts.find((p) => p.id === currentStep.recommendedId) || featuredProducts[0];
 
   const advisorWaUrl = normalizeWhatsAppUrl(
     meta.whatsappPhone,
